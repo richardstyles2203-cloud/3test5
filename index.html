@@ -1,0 +1,1950 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>F1 Tire Strategy Optimizer</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;500;600;700;800&family=Roboto+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #00A19B;
+            --primary-dark: #007A75;
+            --primary-light: #33D1CB;
+            --dark-bg: #0A1929;
+            --card-bg: #13283D;
+            --card-bg-light: #1C3751;
+            --text-primary: #FFFFFF;
+            --text-secondary: #A6C1D8;
+            --success: #00C851;
+            --warning: #FFBB33;
+            --danger: #FF4444;
+            --info: #33B5E5;
+            --grid-lines: rgba(255, 255, 255, 0.05);
+            --gradient-primary: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            --gradient-dark: linear-gradient(135deg, var(--dark-bg) 0%, #13283D 100%);
+            --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.3);
+            --shadow-md: 0 5px 15px rgba(0, 0, 0, 0.2);
+            --border-radius: 12px;
+            --transition: all 0.3s ease;
+            
+            /* Updated Tire Colors as requested */
+            --soft-color: #E10600;        /* Red */
+            --medium-color: #FFD100;      /* Yellow */
+            --hard-color: #FFFFFF;        /* White */
+            --inter-color: #00A651;       /* Green */
+            --wet-color: #0090D0;         /* Blue */
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: var(--gradient-dark);
+            color: var(--text-primary);
+            font-family: 'Exo 2', sans-serif;
+            line-height: 1.6;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+        
+        /* Header */
+        .header {
+            background: rgba(10, 25, 41, 0.95);
+            backdrop-filter: blur(10px);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            border-bottom: 2px solid var(--primary);
+            box-shadow: 0 5px 20px rgba(0, 161, 155, 0.1);
+        }
+        
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 1.8rem;
+            font-weight: 800;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        
+        .project-badge {
+            background: rgba(0, 161, 155, 0.2);
+            color: var(--text-primary);
+            padding: 0.4rem 1rem;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            border: 1px solid var(--primary);
+        }
+        
+        .season-badge {
+            background: rgba(0, 161, 155, 0.2);
+            color: white;
+            padding: 0.4rem 1rem;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            border: 1px solid var(--primary);
+        }
+        
+        /* Main Container */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        
+        /* Strategy Optimizer Layout */
+        .optimizer-layout {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        /* Cards */
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            padding: 1.5rem;
+            box-shadow: var(--shadow-md);
+            transition: var(--transition);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--gradient-primary);
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-lg);
+        }
+        
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+        
+        .card-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        
+        .card-icon {
+            width: 36px;
+            height: 36px;
+            background: rgba(0, 161, 155, 0.1);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary);
+        }
+        
+        /* Control Groups */
+        .control-group {
+            margin-bottom: 2rem;
+        }
+        
+        .control-label {
+            display: block;
+            margin-bottom: 0.75rem;
+            color: var(--text-primary);
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+        
+        .control-subtitle {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+            line-height: 1.4;
+        }
+        
+        /* Tire Selector */
+        .tire-selector {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .tire-option {
+            flex: 1;
+            min-width: 120px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid transparent;
+            border-radius: 8px;
+            padding: 1.5rem 1rem;
+            text-align: center;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        
+        .tire-option:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-3px);
+        }
+        
+        .tire-option.selected {
+            border-color: var(--primary);
+            background: rgba(0, 161, 155, 0.1);
+            box-shadow: 0 5px 15px rgba(0, 161, 155, 0.2);
+        }
+        
+        .tire-color {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            margin: 0 auto 1rem;
+            border: 3px solid white;
+        }
+        
+        .tire-soft .tire-color { background: var(--soft-color); }
+        .tire-medium .tire-color { background: var(--medium-color); }
+        .tire-hard .tire-color { 
+            background: var(--hard-color);
+            border: 3px solid #666;
+        }
+        .tire-intermediate .tire-color { background: var(--inter-color); }
+        .tire-wet .tire-color { background: var(--wet-color); }
+        
+        .tire-name {
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+        
+        .tire-stats {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+        
+        /* Track Selector */
+        .track-selector {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .track-option {
+            flex: 1;
+            min-width: 180px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid transparent;
+            border-radius: 8px;
+            padding: 1rem;
+            cursor: pointer;
+            transition: var(--transition);
+            text-align: center;
+        }
+        
+        .track-option:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .track-option.selected {
+            border-color: var(--primary);
+            background: rgba(0, 161, 155, 0.1);
+        }
+        
+        .track-name {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+        
+        .track-time {
+            font-family: 'Roboto Mono', monospace;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+        
+        /* Slider Controls */
+        .slider-group {
+            margin-bottom: 2rem;
+        }
+        
+        .slider-container {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            padding: 1.5rem;
+        }
+        
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.75rem;
+        }
+        
+        .slider-value {
+            font-family: 'Roboto Mono', monospace;
+            font-weight: 600;
+            color: var(--primary);
+        }
+        
+        .slider {
+            width: 100%;
+            height: 8px;
+            -webkit-appearance: none;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            outline: none;
+        }
+        
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            border: 3px solid white;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+        }
+        
+        .slider::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            border: 3px solid white;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+        }
+        
+        /* Weather Selector */
+        .weather-selector {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .weather-option {
+            flex: 1;
+            min-width: 120px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid transparent;
+            border-radius: 8px;
+            padding: 1.5rem 1rem;
+            text-align: center;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        
+        .weather-option:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .weather-option.selected {
+            border-color: var(--primary);
+            background: rgba(0, 161, 155, 0.1);
+        }
+        
+        .weather-icon {
+            font-size: 2rem;
+            margin-bottom: 0.75rem;
+        }
+        
+        .weather-dry .weather-icon { color: #FFD700; }
+        .weather-cloudy .weather-icon { color: #A9A9A9; }
+        .weather-light-rain .weather-icon { color: var(--inter-color); }
+        .weather-heavy-rain .weather-icon { color: var(--wet-color); }
+        
+        /* Strategy Results */
+        .strategy-results {
+            margin-top: 2rem;
+        }
+        
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        
+        .result-card {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 8px;
+            padding: 1.5rem;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        .result-value {
+            font-size: 2rem;
+            font-weight: 800;
+            margin-bottom: 0.5rem;
+            color: var(--text-primary);
+        }
+        
+        .result-label {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            font-family: 'Roboto Mono', monospace;
+        }
+        
+        .result-highlight {
+            background: rgba(0, 161, 155, 0.1);
+            border: 1px solid var(--primary);
+        }
+        
+        .result-highlight .result-value {
+            color: var(--primary);
+        }
+        
+        /* Stint Visualization */
+        .stint-visualization {
+            margin-top: 2rem;
+        }
+        
+        .stint-container {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin: 1rem 0;
+            flex-wrap: wrap;
+        }
+        
+        .stint-segment {
+            height: 60px;
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            min-width: 100px;
+            transition: var(--transition);
+            cursor: help;
+            position: relative;
+        }
+        
+        .stint-segment:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+        
+        .stint-segment::after {
+            content: '→';
+            position: absolute;
+            right: -15px;
+            color: var(--text-secondary);
+            font-size: 1.5rem;
+        }
+        
+        .stint-segment:last-child::after {
+            display: none;
+        }
+        
+        .stint-laps {
+            font-size: 1.2rem;
+            margin-bottom: 0.25rem;
+        }
+        
+        .stint-compound {
+            font-size: 0.8rem;
+            opacity: 0.9;
+        }
+        
+        /* Strategy Options */
+        .strategy-options {
+            margin: 2rem 0;
+        }
+        
+        .strategy-option {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        
+        .strategy-option:hover {
+            background: rgba(0, 161, 155, 0.05);
+        }
+        
+        .strategy-option.selected {
+            border-color: var(--primary);
+            background: rgba(0, 161, 155, 0.1);
+        }
+        
+        .strategy-title {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .strategy-desc {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+        
+        .strategy-stint {
+            display: inline-block;
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            margin-right: 0.5rem;
+            margin-bottom: 0.25rem;
+            font-weight: 600;
+        }
+        
+        /* Charts */
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+            margin-top: 2rem;
+        }
+        
+        /* Grid Column Classes */
+        .col-12 { grid-column: span 12; }
+        .col-8 { grid-column: span 8; }
+        .col-6 { grid-column: span 6; }
+        .col-4 { grid-column: span 4; }
+        .col-3 { grid-column: span 3; }
+        
+        /* Footer */
+        .footer {
+            background: var(--card-bg);
+            padding: 3rem 2rem 2rem;
+            margin-top: 4rem;
+            border-top: 2px solid var(--primary);
+        }
+        
+        .footer-content {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .footer-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .footer-section {
+            flex: 1;
+            min-width: 250px;
+        }
+        
+        .project-credit {
+            color: var(--text-primary);
+            font-size: 1.1rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .creator-info {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+        
+        .copyright {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-top: 2rem;
+            text-align: center;
+            padding-top: 2rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 1200px) {
+            .optimizer-layout {
+                grid-template-columns: repeat(6, 1fr);
+            }
+            
+            .col-8 { grid-column: span 6; }
+            .col-6 { grid-column: span 6; }
+            .col-4 { grid-column: span 3; }
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+            
+            .optimizer-layout {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+            
+            .col-8, .col-6, .col-4, .col-3 {
+                grid-column: span 1;
+            }
+            
+            .header-content {
+                flex-direction: column;
+                text-align: center;
+                padding: 1rem;
+            }
+            
+            .tire-option, .track-option, .weather-option {
+                min-width: 100px;
+            }
+            
+            .chart-container {
+                height: 250px;
+            }
+            
+            .stint-segment {
+                min-width: 80px;
+                height: 50px;
+            }
+            
+            .footer-info {
+                flex-direction: column;
+                text-align: center;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .card {
+                padding: 1rem;
+            }
+            
+            .tire-selector, .weather-selector {
+                flex-direction: column;
+            }
+            
+            .track-selector {
+                flex-direction: column;
+            }
+            
+            .results-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        /* Loading Animation */
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 200px;
+        }
+        
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-left-color: var(--primary);
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Tooltips */
+        .tooltip {
+            position: relative;
+            cursor: help;
+        }
+        
+        .tooltip-text {
+            visibility: hidden;
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            text-align: center;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            position: absolute;
+            z-index: 1;
+            bottom: 125%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 200px;
+            font-size: 0.9rem;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .tooltip:hover .tooltip-text {
+            visibility: visible;
+            opacity: 1;
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--primary-light);
+        }
+        
+        /* Button */
+        .calculate-btn {
+            background: var(--gradient-primary);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+            width: 100%;
+            margin-top: 1rem;
+        }
+        
+        .calculate-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(0, 161, 155, 0.3);
+        }
+        
+        .calculate-btn:active {
+            transform: translateY(-1px);
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">
+                <i class="fas fa-tire"></i>
+                <span>F1 Tire Strategy Optimizer</span>
+                <div class="project-badge">
+                    <i class="fas fa-code"></i>
+                    <span>A Depict F1 Project</span>
+                </div>
+                <div class="season-badge">
+                    <i class="fas fa-calculator"></i>
+                    <span>2025 Season</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="container">
+        <div class="optimizer-layout">
+            <!-- Controls Panel -->
+            <div class="card col-4">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <div class="card-icon">
+                            <i class="fas fa-sliders-h"></i>
+                        </div>
+                        Strategy Controls
+                    </h2>
+                </div>
+                
+                <!-- Track Selection -->
+                <div class="control-group">
+                    <label class="control-label">
+                        <i class="fas fa-flag-checkered"></i>
+                        Select Circuit
+                    </label>
+                    <p class="control-subtitle">Choose a track to get specific lap time and degradation data</p>
+                    
+                    <div class="track-selector" id="trackSelector">
+                        <!-- Tracks will be populated by JavaScript -->
+                    </div>
+                </div>
+                
+                <!-- Tire Compound Selection -->
+                <div class="control-group">
+                    <label class="control-label">
+                        <i class="fas fa-tire"></i>
+                        Tire Compound
+                    </label>
+                    <p class="control-subtitle">Select your starting tire compound</p>
+                    
+                    <div class="tire-selector" id="tireSelector">
+                        <div class="tire-option tire-soft" data-compound="soft">
+                            <div class="tire-color"></div>
+                            <div class="tire-name">SOFT</div>
+                            <div class="tire-stats">High Grip • Fast Degradation</div>
+                        </div>
+                        
+                        <div class="tire-option tire-medium selected" data-compound="medium">
+                            <div class="tire-color"></div>
+                            <div class="tire-name">MEDIUM</div>
+                            <div class="tire-stats">Balanced • Medium Life</div>
+                        </div>
+                        
+                        <div class="tire-option tire-hard" data-compound="hard">
+                            <div class="tire-color"></div>
+                            <div class="tire-name">HARD</div>
+                            <div class="tire-stats">Durable • Slow Pace</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Weather tires (shown based on weather) -->
+                    <div class="tire-selector" id="wetTireSelector" style="display: none;">
+                        <div class="tire-option tire-intermediate" data-compound="intermediate">
+                            <div class="tire-color"></div>
+                            <div class="tire-name">INTER</div>
+                            <div class="tire-stats">Light Rain • Good Drainage</div>
+                        </div>
+                        
+                        <div class="tire-option tire-wet" data-compound="wet">
+                            <div class="tire-color"></div>
+                            <div class="tire-name">WET</div>
+                            <div class="tire-stats">Heavy Rain • Full Wet</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Weather Selection -->
+                <div class="control-group">
+                    <label class="control-label">
+                        <i class="fas fa-cloud"></i>
+                        Weather Conditions
+                    </label>
+                    <p class="control-subtitle">Weather affects tire performance and degradation</p>
+                    
+                    <div class="weather-selector" id="weatherSelector">
+                        <div class="weather-option weather-dry selected" data-weather="dry">
+                            <div class="weather-icon">
+                                <i class="fas fa-sun"></i>
+                            </div>
+                            <div class="weather-name">Dry</div>
+                            <div class="weather-desc">Clear Conditions</div>
+                        </div>
+                        
+                        <div class="weather-option weather-cloudy" data-weather="cloudy">
+                            <div class="weather-icon">
+                                <i class="fas fa-cloud"></i>
+                            </div>
+                            <div class="weather-name">Cloudy</div>
+                            <div class="weather-desc">Overcast</div>
+                        </div>
+                        
+                        <div class="weather-option weather-light-rain" data-weather="light-rain">
+                            <div class="weather-icon">
+                                <i class="fas fa-cloud-rain"></i>
+                            </div>
+                            <div class="weather-name">Light Rain</div>
+                            <div class="weather-desc">Drizzle</div>
+                        </div>
+                        
+                        <div class="weather-option weather-heavy-rain" data-weather="heavy-rain">
+                            <div class="weather-icon">
+                                <i class="fas fa-poo-storm"></i>
+                            </div>
+                            <div class="weather-name">Heavy Rain</div>
+                            <div class="weather-desc">Wet Track</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Race Pace Slider -->
+                <div class="control-group">
+                    <label class="control-label">
+                        <i class="fas fa-tachometer-alt"></i>
+                        Race Pace
+                    </label>
+                    <p class="control-subtitle">Adjust your relative pace compared to average</p>
+                    
+                    <div class="slider-container">
+                        <div class="slider-label">
+                            <span>Conservative</span>
+                            <span class="slider-value" id="paceValue">100%</span>
+                            <span>Aggressive</span>
+                        </div>
+                        <input type="range" min="95" max="105" value="100" step="0.5" class="slider" id="paceSlider">
+                        <div style="display: flex; justify-content: space-between; margin-top: 0.5rem; font-size: 0.9rem; color: var(--text-secondary);">
+                            <span>95% (Easier on tires)</span>
+                            <span>105% (Harder on tires)</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Calculate Button -->
+                <button class="calculate-btn" id="calculateBtn">
+                    <i class="fas fa-calculator"></i>
+                    Calculate Optimal Strategy
+                </button>
+            </div>
+            
+            <!-- Results Panel -->
+            <div class="card col-8">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <div class="card-icon">
+                            <i class="fas fa-chart-line"></i>
+                        </div>
+                        Strategy Results
+                    </h2>
+                    <div class="tooltip">
+                        <i class="fas fa-info-circle" style="color: var(--text-secondary);"></i>
+                        <span class="tooltip-text">Results are based on track characteristics, tire data, and historical performance</span>
+                    </div>
+                </div>
+                
+                <!-- Current Configuration -->
+                <div style="background: rgba(255, 255, 255, 0.03); border-radius: 8px; padding: 1rem; margin-bottom: 2rem; border: 1px solid rgba(255, 255, 255, 0.05);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                        <div style="display: flex; align-items: center; gap: 1rem;">
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                <div id="currentTrackIcon" style="width: 24px; height: 24px; border-radius: 50%; background: var(--primary); display: flex; align-items: center; justify-content: center;">
+                                    <i class="fas fa-flag-checkered" style="font-size: 0.8rem;"></i>
+                                </div>
+                                <span id="currentTrack">Circuit de Monaco</span>
+                            </div>
+                            
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                <div id="currentTireColor" class="tire-color" style="width: 20px; height: 20px;"></div>
+                                <span id="currentTire">Medium</span>
+                            </div>
+                            
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                <i id="currentWeatherIcon" class="fas fa-sun" style="color: #FFD700;"></i>
+                                <span id="currentWeather">Dry</span>
+                            </div>
+                        </div>
+                        
+                        <div style="display: flex; align-items: center; gap: 1rem;">
+                            <div style="text-align: right;">
+                                <div style="font-size: 0.9rem; color: var(--text-secondary);">Base Lap Time</div>
+                                <div id="currentLapTime" style="font-family: 'Roboto Mono', monospace; font-size: 1.2rem; font-weight: 600;">1:19.810</div>
+                            </div>
+                            
+                            <div style="text-align: right;">
+                                <div style="font-size: 0.9rem; color: var(--text-secondary);">Race Pace</div>
+                                <div id="currentPace" style="font-family: 'Roboto Mono', monospace; font-size: 1.2rem; font-weight: 600; color: var(--primary);">100%</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Strategy Options -->
+                <div class="strategy-options" id="strategyOptions" style="display: none;">
+                    <h3 style="margin-bottom: 1rem; color: var(--text-primary); font-size: 1.2rem;">
+                        <i class="fas fa-route" style="color: var(--primary); margin-right: 0.75rem;"></i>
+                        Available Strategy Options
+                    </h3>
+                    <!-- Strategy options will be populated by JavaScript -->
+                </div>
+                
+                <!-- Key Results -->
+                <div class="strategy-results">
+                    <h3 style="margin-bottom: 1.5rem; color: var(--text-primary); font-size: 1.2rem;">
+                        <i class="fas fa-key" style="color: var(--primary); margin-right: 0.75rem;"></i>
+                        Key Strategy Metrics
+                    </h3>
+                    
+                    <div class="results-grid">
+                        <div class="result-card result-highlight">
+                            <div class="result-value" id="optimalStintLength">-</div>
+                            <div class="result-label">Optimal Stint Length</div>
+                        </div>
+                        
+                        <div class="result-card">
+                            <div class="result-value" id="degPerLap">-</div>
+                            <div class="result-label">Degradation/Lap</div>
+                        </div>
+                        
+                        <div class="result-card">
+                            <div class="result-value" id="totalRaceTime">-</div>
+                            <div class="result-label">Projected Race Time</div>
+                        </div>
+                        
+                        <div class="result-card">
+                            <div class="result-value" id="pitStops">-</div>
+                            <div class="result-label">Recommended Stops</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Stint Visualization -->
+                    <div class="stint-visualization">
+                        <h3 style="margin: 2rem 0 1rem; color: var(--text-primary); font-size: 1.2rem;">
+                            <i class="fas fa-road" style="color: var(--primary); margin-right: 0.75rem;"></i>
+                            Recommended Stint Strategy
+                        </h3>
+                        
+                        <div id="stintVisualization" class="stint-container">
+                            <!-- Stints will be populated by JavaScript -->
+                            <div style="color: var(--text-secondary); text-align: center; width: 100%; padding: 2rem;">
+                                <i class="fas fa-calculator" style="font-size: 3rem; opacity: 0.3; margin-bottom: 1rem;"></i>
+                                <div>Click "Calculate Optimal Strategy" to generate strategy</div>
+                            </div>
+                        </div>
+                        
+                        <div style="display: flex; justify-content: center; gap: 1rem; margin-top: 1.5rem; flex-wrap: wrap;">
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                <div style="width: 15px; height: 15px; background: var(--soft-color); border-radius: 3px;"></div>
+                                <span style="font-size: 0.9rem; color: var(--text-secondary);">Soft</span>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                <div style="width: 15px; height: 15px; background: var(--medium-color); border-radius: 3px;"></div>
+                                <span style="font-size: 0.9rem; color: var(--text-secondary);">Medium</span>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                <div style="width: 15px; height: 15px; background: var(--hard-color); border-radius: 3px; border: 1px solid #666;"></div>
+                                <span style="font-size: 0.9rem; color: var(--text-secondary);">Hard</span>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                <div style="width: 15px; height: 15px; background: var(--inter-color); border-radius: 3px;"></div>
+                                <span style="font-size: 0.9rem; color: var(--text-secondary);">Intermediate</span>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                <div style="width: 15px; height: 15px; background: var(--wet-color); border-radius: 3px;"></div>
+                                <span style="font-size: 0.9rem; color: var(--text-secondary);">Wet</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Performance Chart -->
+                    <div class="chart-container">
+                        <canvas id="performanceChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Strategy Notes -->
+        <div class="card col-12" style="margin-top: 2rem;">
+            <div class="card-header">
+                <h2 class="card-title">
+                    <div class="card-icon">
+                        <i class="fas fa-lightbulb"></i>
+                    </div>
+                    Strategy Insights & Notes
+                </h2>
+            </div>
+            
+            <div id="strategyNotes" style="color: var(--text-secondary); line-height: 1.6;">
+                <p>Select a track, tire compound, and weather conditions to see personalized strategy insights.</p>
+                <p>The optimizer calculates tire degradation based on track abrasiveness, weather conditions, and your selected race pace.</p>
+                <p><strong>Strategy Preference:</strong> The calculator prioritizes 1-stop and 2-stop strategies. 3-stop strategies are only recommended when necessary for optimal performance.</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="footer-info">
+                <div class="footer-section">
+                    <div class="logo" style="justify-content: flex-start; margin-bottom: 1rem;">
+                        <i class="fas fa-tire"></i>
+                        <span>F1 Tire Strategy Optimizer</span>
+                    </div>
+                    <div class="project-credit">A Depict F1 Project</div>
+                    <div class="creator-info">
+                        <p>Created by: <strong>Richard Styles</strong></p>
+                        <p>Contact: <a href="mailto:richard.styles2203@gmail.com" style="color: var(--primary);">richard.styles2203@gmail.com</a></p>
+                    </div>
+                </div>
+                
+                <div class="footer-section">
+                    <div class="project-credit">About This Project</div>
+                    <div class="creator-info">
+                        <p>This is a fan-made F1 tire strategy simulator for the 2025 season.</p>
+                        <p>Data is simulated based on historical F1 tire performance and track characteristics.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <p class="copyright">
+                © 2025 F1 Tire Strategy Optimizer. A Depict F1 Project by Richard Styles.<br>
+                This is a fan-made project for demonstration purposes. Not affiliated with Formula 1.
+            </p>
+        </div>
+    </footer>
+
+    <!-- JavaScript -->
+    <script>
+        // Track data with base lap times
+        const trackData = {
+            "Australia": { time: "1:25.367", abrasiveness: "high", laps: 58 },
+            "China": { time: "1:41.901", abrasiveness: "medium", laps: 56 },
+            "Japan": { time: "1:36.285", abrasiveness: "medium", laps: 53 },
+            "Bahrain": { time: "1:36.355", abrasiveness: "high", laps: 57 },
+            "Saudi Arabia": { time: "1:36.093", abrasiveness: "low", laps: 50 },
+            "Miami": { time: "1:35.269", abrasiveness: "medium", laps: 57 },
+            "Imola": { time: "1:23.940", abrasiveness: "medium", laps: 63 },
+            "Monaco": { time: "1:19.810", abrasiveness: "low", laps: 78 },
+            "Spain": { time: "1:20.294", abrasiveness: "high", laps: 66 },
+            "Canada": { time: "1:17.772", abrasiveness: "medium", laps: 70 },
+            "Austria": { time: "1:11.426", abrasiveness: "medium", laps: 71 },
+            "Great Britain": { time: "1:34.672", abrasiveness: "high", laps: 52 },
+            "Belgium": { time: "1:51.247", abrasiveness: "medium", laps: 44 },
+            "Hungary": { time: "1:24.512", abrasiveness: "high", laps: 70 },
+            "Netherlands": { time: "1:16.204", abrasiveness: "medium", laps: 72 },
+            "Monza": { time: "1:26.325", abrasiveness: "low", laps: 53 },
+            "Azerbaijan": { time: "1:48.472", abrasiveness: "low", laps: 51 },
+            "Singapore": { time: "1:38.566", abrasiveness: "high", laps: 61 },
+            "Austin": { time: "1:39.397", abrasiveness: "medium", laps: 56 },
+            "Mexico": { time: "1:21.792", abrasiveness: "low", laps: 71 },
+            "Brazil": { time: "1:13.652", abrasiveness: "medium", laps: 71 },
+            "Las Vegas": { time: "1:37.921", abrasiveness: "low", laps: 50 },
+            "Qatar": { time: "1:27.123", abrasiveness: "high", laps: 57 },
+            "Abu Dhabi": { time: "1:30.180", abrasiveness: "medium", laps: 58 }
+        };
+
+        // Enhanced Tire data with speed differences
+        const tireData = {
+            "dry": {
+                "soft": { 
+                    baseDeg: 0.15, 
+                    maxLaps: 22, 
+                    paceModifier: 1.0,
+                    baseSpeed: 1.00,  // 100% - fastest
+                    degradationFactor: 1.3
+                },
+                "medium": { 
+                    baseDeg: 0.10, 
+                    maxLaps: 32, 
+                    paceModifier: 0.98,
+                    baseSpeed: 0.98,  // 98% of soft pace
+                    degradationFactor: 1.0
+                },
+                "hard": { 
+                    baseDeg: 0.07, 
+                    maxLaps: 42, 
+                    paceModifier: 0.96,
+                    baseSpeed: 0.96,  // 96% of soft pace
+                    degradationFactor: 0.8
+                }
+            },
+            "cloudy": {
+                "soft": { 
+                    baseDeg: 0.14, 
+                    maxLaps: 23, 
+                    paceModifier: 0.99,
+                    baseSpeed: 0.99,
+                    degradationFactor: 1.2
+                },
+                "medium": { 
+                    baseDeg: 0.095, 
+                    maxLaps: 33, 
+                    paceModifier: 0.97,
+                    baseSpeed: 0.97,
+                    degradationFactor: 0.95
+                },
+                "hard": { 
+                    baseDeg: 0.065, 
+                    maxLaps: 43, 
+                    paceModifier: 0.95,
+                    baseSpeed: 0.95,
+                    degradationFactor: 0.75
+                }
+            },
+            "light-rain": {
+                "intermediate": { 
+                    baseDeg: 0.12, 
+                    maxLaps: 18, 
+                    paceModifier: 0.92,
+                    baseSpeed: 0.92,  // 92% of dry soft pace
+                    degradationFactor: 1.0
+                },
+                "wet": { 
+                    baseDeg: 0.10, 
+                    maxLaps: 25, 
+                    paceModifier: 0.85,
+                    baseSpeed: 0.85,  // 85% of dry soft pace
+                    degradationFactor: 0.9
+                }
+            },
+            "heavy-rain": {
+                "intermediate": { 
+                    baseDeg: 0.18, 
+                    maxLaps: 12, 
+                    paceModifier: 0.88,
+                    baseSpeed: 0.88,
+                    degradationFactor: 1.2
+                },
+                "wet": { 
+                    baseDeg: 0.15, 
+                    maxLaps: 20, 
+                    paceModifier: 0.82,
+                    baseSpeed: 0.82,
+                    degradationFactor: 1.0
+                }
+            }
+        };
+
+        // Track abrasiveness modifiers
+        const abrasivenessModifiers = {
+            "low": 0.8,   // Less degradation
+            "medium": 1.0, // Normal degradation
+            "high": 1.3    // More degradation
+        };
+
+        // Global variables
+        let currentTrack = "Monaco";
+        let currentTire = "medium";
+        let currentWeather = "dry";
+        let currentPace = 100;
+        let performanceChart = null;
+        let currentStrategy = null;
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            // Populate track selector
+            populateTrackSelector();
+            
+            // Set up event listeners
+            setupEventListeners();
+            
+            // Set initial display
+            updateCurrentConfiguration();
+            
+            // Show wet tires if weather is wet
+            updateTireDisplay();
+        });
+
+        // Populate track selector with all tracks
+        function populateTrackSelector() {
+            const trackSelector = document.getElementById('trackSelector');
+            trackSelector.innerHTML = '';
+            
+            Object.keys(trackData).forEach(trackName => {
+                const track = trackData[trackName];
+                const trackElement = document.createElement('div');
+                trackElement.className = `track-option ${trackName === 'Monaco' ? 'selected' : ''}`;
+                trackElement.dataset.track = trackName;
+                trackElement.innerHTML = `
+                    <div class="track-name">${trackName}</div>
+                    <div class="track-time">${track.time}</div>
+                    <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.25rem;">
+                        ${track.laps} laps • ${track.abrasiveness} wear
+                    </div>
+                `;
+                
+                trackElement.addEventListener('click', function() {
+                    document.querySelectorAll('.track-option').forEach(opt => opt.classList.remove('selected'));
+                    this.classList.add('selected');
+                    currentTrack = this.dataset.track;
+                    updateCurrentConfiguration();
+                });
+                
+                trackSelector.appendChild(trackElement);
+            });
+        }
+
+        // Set up all event listeners
+        function setupEventListeners() {
+            // Tire selection
+            document.querySelectorAll('.tire-option').forEach(option => {
+                option.addEventListener('click', function() {
+                    if (this.closest('#wetTireSelector') && !['light-rain', 'heavy-rain'].includes(currentWeather)) {
+                        return; // Only allow wet tires in wet conditions
+                    }
+                    
+                    document.querySelectorAll('.tire-option').forEach(opt => opt.classList.remove('selected'));
+                    this.classList.add('selected');
+                    currentTire = this.dataset.compound;
+                    updateCurrentConfiguration();
+                });
+            });
+            
+            // Weather selection
+            document.querySelectorAll('.weather-option').forEach(option => {
+                option.addEventListener('click', function() {
+                    document.querySelectorAll('.weather-option').forEach(opt => opt.classList.remove('selected'));
+                    this.classList.add('selected');
+                    currentWeather = this.dataset.weather;
+                    
+                    // Update tire display based on weather
+                    updateTireDisplay();
+                    
+                    // Select appropriate tire for weather
+                    selectAppropriateTireForWeather();
+                    
+                    updateCurrentConfiguration();
+                });
+            });
+            
+            // Pace slider
+            const paceSlider = document.getElementById('paceSlider');
+            const paceValue = document.getElementById('paceValue');
+            
+            paceSlider.addEventListener('input', function() {
+                currentPace = parseFloat(this.value);
+                paceValue.textContent = `${currentPace}%`;
+                updateCurrentConfiguration();
+            });
+            
+            // Calculate button
+            document.getElementById('calculateBtn').addEventListener('click', calculateStrategy);
+        }
+
+        // Update tire display based on weather
+        function updateTireDisplay() {
+            const dryTireSelector = document.getElementById('tireSelector');
+            const wetTireSelector = document.getElementById('wetTireSelector');
+            
+            if (currentWeather === 'dry' || currentWeather === 'cloudy') {
+                dryTireSelector.style.display = 'flex';
+                wetTireSelector.style.display = 'none';
+            } else {
+                dryTireSelector.style.display = 'none';
+                wetTireSelector.style.display = 'flex';
+            }
+        }
+
+        // Select appropriate tire for current weather
+        function selectAppropriateTireForWeather() {
+            if (currentWeather === 'dry' || currentWeather === 'cloudy') {
+                // Default to medium for dry conditions
+                if (!['soft', 'medium', 'hard'].includes(currentTire)) {
+                    currentTire = 'medium';
+                }
+            } else {
+                // Default to intermediate for wet conditions
+                if (!['intermediate', 'wet'].includes(currentTire)) {
+                    currentTire = 'intermediate';
+                }
+            }
+            
+            // Update UI
+            document.querySelectorAll('.tire-option').forEach(opt => {
+                opt.classList.remove('selected');
+                if (opt.dataset.compound === currentTire) {
+                    opt.classList.add('selected');
+                }
+            });
+        }
+
+        // Update current configuration display
+        function updateCurrentConfiguration() {
+            const track = trackData[currentTrack];
+            
+            // Update track info
+            document.getElementById('currentTrack').textContent = currentTrack;
+            document.getElementById('currentTrackIcon').style.background = getTrackColor(currentTrack);
+            
+            // Update tire info
+            document.getElementById('currentTire').textContent = currentTire.toUpperCase();
+            const tireColor = getTireColor(currentTire);
+            document.getElementById('currentTireColor').style.background = tireColor;
+            
+            // Update weather info
+            document.getElementById('currentWeather').textContent = 
+                currentWeather === 'dry' ? 'Dry' :
+                currentWeather === 'cloudy' ? 'Cloudy' :
+                currentWeather === 'light-rain' ? 'Light Rain' : 'Heavy Rain';
+            
+            const weatherIcon = document.getElementById('currentWeatherIcon');
+            weatherIcon.className = 
+                currentWeather === 'dry' ? 'fas fa-sun' :
+                currentWeather === 'cloudy' ? 'fas fa-cloud' :
+                currentWeather === 'light-rain' ? 'fas fa-cloud-rain' : 'fas fa-poo-storm';
+            
+            weatherIcon.style.color = 
+                currentWeather === 'dry' ? '#FFD700' :
+                currentWeather === 'cloudy' ? '#A9A9A9' :
+                currentWeather === 'light-rain' ? '#00A651' : '#0090D0';
+            
+            // Update lap time and pace
+            document.getElementById('currentLapTime').textContent = track.time;
+            document.getElementById('currentPace').textContent = `${currentPace}%`;
+        }
+
+        // Calculate optimal strategy
+        function calculateStrategy() {
+            const track = trackData[currentTrack];
+            const totalLaps = track.laps;
+            
+            // Get tire data for current conditions
+            let tireInfo;
+            if (currentWeather === 'dry' || currentWeather === 'cloudy') {
+                tireInfo = tireData[currentWeather][currentTire];
+            } else {
+                tireInfo = tireData[currentWeather][currentTire];
+            }
+            
+            // Calculate degradation with modifiers
+            const abrasivenessMod = abrasivenessModifiers[track.abrasiveness];
+            const paceMod = currentPace / 100; // 100% = 1.0, 95% = 0.95, 105% = 1.05
+            
+            // Higher pace = more degradation
+            const actualDegPerLap = tireInfo.baseDeg * abrasivenessMod * paceMod * tireInfo.degradationFactor;
+            
+            // Calculate multiple strategy options (max 3 stops, prefer 1-2 stops)
+            const strategies = generateStrategyOptions(totalLaps, actualDegPerLap, tireInfo.maxLaps, currentTire);
+            
+            // Calculate race times for each strategy
+            const baseLapTimeSeconds = convertTimeToSeconds(track.time);
+            const paceAdjustedLapTime = baseLapTimeSeconds / paceMod;
+            
+            strategies.forEach(strategy => {
+                strategy.totalTime = calculateStrategyTime(strategy, paceAdjustedLapTime, currentWeather, track.abrasiveness, paceMod, totalLaps);
+            });
+            
+            // Sort strategies by total time (fastest first)
+            strategies.sort((a, b) => a.totalTime - b.totalTime);
+            
+            // Select the best strategy (avoid 3-stop if possible)
+            let bestStrategy = strategies[0];
+            
+            // If there's a 2-stop strategy within 5 seconds of a 3-stop, prefer the 2-stop
+            if (bestStrategy.pitStops === 3) {
+                const twoStopStrategy = strategies.find(s => s.pitStops === 2);
+                if (twoStopStrategy && (twoStopStrategy.totalTime - bestStrategy.totalTime) < 5) {
+                    bestStrategy = twoStopStrategy;
+                }
+            }
+            
+            // Update UI with results
+            updateResultsUI(
+                Math.round(bestStrategy.stintLengths.reduce((a, b) => a + b, 0) / bestStrategy.stintLengths.length),
+                actualDegPerLap.toFixed(3),
+                convertSecondsToTime(bestStrategy.totalTime),
+                bestStrategy.pitStops,
+                totalLaps,
+                bestStrategy
+            );
+            
+            // Generate stint visualization for best strategy
+            generateStintVisualization(bestStrategy);
+            
+            // Show strategy options
+            displayStrategyOptions(strategies, bestStrategy);
+            
+            // Update strategy notes
+            updateStrategyNotes(track, bestStrategy, actualDegPerLap);
+            
+            // Create performance chart
+            createPerformanceChart(bestStrategy, paceAdjustedLapTime, currentWeather, track.abrasiveness, paceMod, totalLaps);
+        }
+
+        // Generate multiple strategy options with varying stint lengths
+        function generateStrategyOptions(totalLaps, degPerLap, maxLapsForTire, startingCompound) {
+            const strategies = [];
+            
+            // Calculate possible stint lengths (avoid too short stints)
+            const minStintLength = Math.max(8, Math.floor(maxLapsForTire * 0.4));
+            const maxStintLength = Math.min(Math.floor(maxLapsForTire * 0.9), Math.floor(3.0 / degPerLap));
+            
+            // Generate 1-stop strategies (2 stints)
+            const oneStopOptions = generateOneStopStrategies(totalLaps, minStintLength, maxStintLength, startingCompound);
+            strategies.push(...oneStopOptions);
+            
+            // Generate 2-stop strategies (3 stints)
+            const twoStopOptions = generateTwoStopStrategies(totalLaps, minStintLength, maxStintLength, startingCompound);
+            strategies.push(...twoStopOptions);
+            
+            // Generate 3-stop strategy (only if necessary)
+            const threeStopOptions = generateThreeStopStrategies(totalLaps, minStintLength, maxStintLength, startingCompound);
+            strategies.push(...threeStopOptions);
+            
+            return strategies;
+        }
+
+        // Generate 1-stop strategies
+        function generateOneStopStrategies(totalLaps, minStintLength, maxStintLength, startingCompound) {
+            const strategies = [];
+            
+            // Try different stint length combinations
+            for (let firstStint = minStintLength; firstStint <= maxStintLength; firstStint += 2) {
+                const secondStint = totalLaps - firstStint;
+                if (secondStint >= minStintLength && secondStint <= maxStintLength) {
+                    strategies.push({
+                        pitStops: 1,
+                        stintLengths: [firstStint, secondStint],
+                        compounds: [startingCompound, getNextCompound(startingCompound, 1)],
+                        description: `1-Stop: ${firstStint}L ${startingCompound.toUpperCase()} → ${secondStint}L ${getNextCompound(startingCompound, 1).toUpperCase()}`,
+                        risk: "Low"
+                    });
+                }
+            }
+            
+            // Return top 3 options
+            return strategies.slice(0, 3);
+        }
+
+        // Generate 2-stop strategies
+        function generateTwoStopStrategies(totalLaps, minStintLength, maxStintLength, startingCompound) {
+            const strategies = [];
+            
+            // Try different stint length combinations
+            for (let firstStint = minStintLength; firstStint <= maxStintLength; firstStint += 2) {
+                for (let secondStint = minStintLength; secondStint <= maxStintLength; secondStint += 2) {
+                    const thirdStint = totalLaps - firstStint - secondStint;
+                    if (thirdStint >= minStintLength && thirdStint <= maxStintLength) {
+                        strategies.push({
+                            pitStops: 2,
+                            stintLengths: [firstStint, secondStint, thirdStint],
+                            compounds: [
+                                startingCompound, 
+                                getNextCompound(startingCompound, 1),
+                                getNextCompound(startingCompound, 2)
+                            ],
+                            description: `2-Stop: ${firstStint}L ${startingCompound.toUpperCase()} → ${secondStint}L ${getNextCompound(startingCompound, 1).toUpperCase()} → ${thirdStint}L ${getNextCompound(startingCompound, 2).toUpperCase()}`,
+                            risk: "Medium"
+                        });
+                    }
+                }
+            }
+            
+            // Return top 3 options
+            return strategies.slice(0, 3);
+        }
+
+        // Generate 3-stop strategies
+        function generateThreeStopStrategies(totalLaps, minStintLength, maxStintLength, startingCompound) {
+            const strategies = [];
+            
+            // Try different stint length combinations
+            for (let firstStint = minStintLength; firstStint <= maxStintLength; firstStint += 2) {
+                for (let secondStint = minStintLength; secondStint <= maxStintLength; secondStint += 2) {
+                    for (let thirdStint = minStintLength; thirdStint <= maxStintLength; thirdStint += 2) {
+                        const fourthStint = totalLaps - firstStint - secondStint - thirdStint;
+                        if (fourthStint >= minStintLength && fourthStint <= maxStintLength) {
+                            strategies.push({
+                                pitStops: 3,
+                                stintLengths: [firstStint, secondStint, thirdStint, fourthStint],
+                                compounds: [
+                                    startingCompound, 
+                                    getNextCompound(startingCompound, 1),
+                                    getNextCompound(startingCompound, 2),
+                                    getNextCompound(startingCompound, 3)
+                                ],
+                                description: `3-Stop: ${firstStint}L ${startingCompound.toUpperCase()} → ${secondStint}L ${getNextCompound(startingCompound, 1).toUpperCase()} → ${thirdStint}L ${getNextCompound(startingCompound, 2).toUpperCase()} → ${fourthStint}L ${getNextCompound(startingCompound, 3).toUpperCase()}`,
+                                risk: "High"
+                            });
+                        }
+                    }
+                }
+            }
+            
+            // Return top 2 options
+            return strategies.slice(0, 2);
+        }
+
+        // Calculate total time for a strategy
+        function calculateStrategyTime(strategy, baseLapTime, weather, abrasiveness, paceMod, totalLaps) {
+            let totalTime = 0;
+            let lap = 0;
+            
+            for (let stint = 0; stint < strategy.stintLengths.length; stint++) {
+                const stintLaps = strategy.stintLengths[stint];
+                const compound = strategy.compounds[stint];
+                
+                // Get tire data for this compound
+                const tireInfo = tireData[weather][compound];
+                
+                // Calculate base speed for this compound
+                const compoundSpeedModifier = tireInfo.baseSpeed;
+                
+                // Calculate degradation for this stint
+                const abrasivenessMod = abrasivenessModifiers[abrasiveness];
+                const degPerLap = tireInfo.baseDeg * abrasivenessMod * paceMod * tireInfo.degradationFactor;
+                
+                // Calculate lap times for this stint
+                let stintDegradation = 0;
+                for (let i = 0; i < stintLaps; i++) {
+                    stintDegradation += degPerLap;
+                    // Apply compound speed difference: faster compounds have lower base time
+                    const compoundAdjustedTime = baseLapTime * (1 / compoundSpeedModifier);
+                    const lapTime = compoundAdjustedTime + stintDegradation;
+                    totalTime += lapTime;
+                    lap++;
+                }
+                
+                // Add pit stop time (3 seconds per stop, except after last stint)
+                if (stint < strategy.stintLengths.length - 1) {
+                    totalTime += 3;
+                }
+            }
+            
+            return totalTime;
+        }
+
+        // Get next compound in sequence
+        function getNextCompound(startingCompound, steps) {
+            const dryCompounds = ['soft', 'medium', 'hard'];
+            const wetCompounds = ['intermediate', 'wet'];
+            
+            if (dryCompounds.includes(startingCompound)) {
+                const index = Math.min((dryCompounds.indexOf(startingCompound) + steps), dryCompounds.length - 1);
+                return dryCompounds[index];
+            } else {
+                const index = Math.min((wetCompounds.indexOf(startingCompound) + steps), wetCompounds.length - 1);
+                return wetCompounds[index];
+            }
+        }
+
+        // Update results UI
+        function updateResultsUI(optimalStintLength, degPerLap, totalRaceTime, pitStops, totalLaps, strategy) {
+            document.getElementById('optimalStintLength').textContent = `${optimalStintLength} laps`;
+            document.getElementById('degPerLap').textContent = `${degPerLap}s`;
+            document.getElementById('totalRaceTime').textContent = totalRaceTime;
+            document.getElementById('pitStops').textContent = pitStops;
+            
+            currentStrategy = strategy;
+        }
+
+        // Generate stint visualization
+        function generateStintVisualization(strategy) {
+            const stintContainer = document.getElementById('stintVisualization');
+            stintContainer.innerHTML = '';
+            
+            // Generate stints
+            for (let i = 0; i < strategy.stintLengths.length; i++) {
+                const stintLaps = strategy.stintLengths[i];
+                const stintElement = document.createElement('div');
+                stintElement.className = 'stint-segment';
+                stintElement.style.background = getTireColor(strategy.compounds[i]);
+                
+                // For hard tires, use dark text for visibility
+                if (strategy.compounds[i] === 'hard') {
+                    stintElement.style.color = '#333';
+                }
+                
+                stintElement.title = `Stint ${i + 1}: ${stintLaps} laps on ${strategy.compounds[i].toUpperCase()} tires`;
+                
+                stintElement.innerHTML = `
+                    <div class="stint-laps">${stintLaps}</div>
+                    <div class="stint-compound">${strategy.compounds[i].toUpperCase()}</div>
+                `;
+                
+                stintContainer.appendChild(stintElement);
+            }
+            
+            // Show total laps
+            const totalLaps = strategy.stintLengths.reduce((a, b) => a + b, 0);
+            const totalElement = document.createElement('div');
+            totalElement.style.cssText = 'margin-left: 1rem; font-size: 0.9rem; color: var(--text-secondary);';
+            totalElement.textContent = `Total: ${totalLaps} laps`;
+            stintContainer.appendChild(totalElement);
+        }
+
+        // Display strategy options
+        function displayStrategyOptions(strategies, selectedStrategy) {
+            const optionsContainer = document.getElementById('strategyOptions');
+            optionsContainer.innerHTML = '';
+            optionsContainer.style.display = 'block';
+            
+            // Sort strategies by pit stops (1-stop first, then 2-stop, then 3-stop)
+            strategies.sort((a, b) => a.pitStops - b.pitStops);
+            
+            strategies.forEach((strategy, index) => {
+                const optionElement = document.createElement('div');
+                optionElement.className = `strategy-option ${strategy === selectedStrategy ? 'selected' : ''}`;
+                optionElement.dataset.strategyIndex = index;
+                
+                let stintHtml = '';
+                for (let i = 0; i < strategy.stintLengths.length; i++) {
+                    const stintLaps = strategy.stintLengths[i];
+                    stintHtml += `<span class="strategy-stint" style="background: ${getTireColor(strategy.compounds[i])}; color: ${strategy.compounds[i] === 'hard' ? '#333' : 'white'}">${stintLaps}L ${strategy.compounds[i].toUpperCase()}</span>`;
+                }
+                
+                optionElement.innerHTML = `
+                    <div class="strategy-title">
+                        ${strategy.description}
+                        <span style="margin-left: auto; display: flex; align-items: center; gap: 0.5rem;">
+                            <span style="padding: 0.2rem 0.5rem; background: ${strategy.risk === 'Low' ? 'rgba(0, 200, 81, 0.2)' : strategy.risk === 'Medium' ? 'rgba(255, 187, 51, 0.2)' : 'rgba(255, 68, 68, 0.2)'}; color: ${strategy.risk === 'Low' ? '#00C851' : strategy.risk === 'Medium' ? '#FFBB33' : '#FF4444'}; border-radius: 4px; font-size: 0.8rem;">
+                                ${strategy.risk} Risk
+                            </span>
+                            <span style="font-family: 'Roboto Mono', monospace; color: var(--primary);">
+                                ${convertSecondsToTime(strategy.totalTime)}
+                            </span>
+                        </span>
+                    </div>
+                    <div class="strategy-desc">${strategy.pitStops} pit stop${strategy.pitStops > 1 ? 's' : ''} • Total: ${strategy.stintLengths.reduce((a, b) => a + b, 0)} laps</div>
+                    <div>${stintHtml}</div>
+                `;
+                
+                optionElement.addEventListener('click', function() {
+                    document.querySelectorAll('.strategy-option').forEach(opt => opt.classList.remove('selected'));
+                    this.classList.add('selected');
+                    
+                    // Update display with selected strategy
+                    const selectedIndex = parseInt(this.dataset.strategyIndex);
+                    const selectedStrat = strategies[selectedIndex];
+                    
+                    const avgStintLength = Math.round(selectedStrat.stintLengths.reduce((a, b) => a + b, 0) / selectedStrat.stintLengths.length);
+                    document.getElementById('optimalStintLength').textContent = `${avgStintLength} laps`;
+                    document.getElementById('totalRaceTime').textContent = convertSecondsToTime(selectedStrat.totalTime);
+                    document.getElementById('pitStops').textContent = selectedStrat.pitStops;
+                    
+                    generateStintVisualization(selectedStrat);
+                    
+                    const track = trackData[currentTrack];
+                    const baseLapTimeSeconds = convertTimeToSeconds(track.time);
+                    const paceAdjustedLapTime = baseLapTimeSeconds / (currentPace / 100);
+                    
+                    createPerformanceChart(selectedStrat, paceAdjustedLapTime, currentWeather, track.abrasiveness, currentPace / 100, track.laps);
+                });
+                
+                optionsContainer.appendChild(optionElement);
+            });
+        }
+
+        // Update strategy notes
+        function updateStrategyNotes(track, strategy, degPerLap) {
+            const notesContainer = document.getElementById('strategyNotes');
+            
+            let notes = `<p><strong>${currentTrack} Strategy Analysis:</strong></p>`;
+            notes += `<p>The track has <strong>${track.abrasiveness}</strong> abrasiveness, which affects tire wear. `;
+            notes += `Your selected <strong>${currentTire.toUpperCase()}</strong> tires will degrade at approximately <strong>${degPerLap.toFixed(3)}s per lap</strong>.</p>`;
+            
+            notes += `<p><strong>Recommended Strategy:</strong> ${strategy.pitStops}-stop strategy (${strategy.description}) with ${strategy.risk} risk level.</p>`;
+            
+            // Add tire performance comparison
+            const baseTire = tireData[currentWeather][currentTire];
+            notes += `<p><strong>Tire Performance:</strong> `;
+            notes += `Soft tires are ${Math.round((1 - baseTire.baseSpeed) * 100)}% faster but degrade ${Math.round(baseTire.degradationFactor * 100)}% faster than your selected compound.</p>`;
+            
+            if (strategy.pitStops === 3) {
+                notes += `<p><strong>Note:</strong> 3-stop strategies are generally avoided unless track conditions or tire degradation require it. This option is ${strategy.totalTime - Math.min(...strategies.map(s => s.totalTime)) > 5 ? 'significantly' : 'slightly'} faster but involves more pit stops.</p>`;
+            } else if (strategy.pitStops === 2) {
+                notes += `<p><strong>Note:</strong> This balanced 2-stop strategy offers a good compromise between tire management and race pace.</p>`;
+            } else {
+                notes += `<p><strong>Note:</strong> This conservative 1-stop strategy minimizes pit stops but requires careful tire management.</p>`;
+            }
+            
+            if (currentWeather !== 'dry') {
+                notes += `<p><strong>Weather Impact:</strong> ${currentWeather === 'light-rain' ? 'Light rain' : 'Heavy rain'} conditions `;
+                notes += `require wet tires and may lead to safety car periods that could alter strategy.</p>`;
+            }
+            
+            if (currentPace < 100) {
+                notes += `<p><strong>Pace Note:</strong> Your conservative pace (${currentPace}%) reduces tire degradation, allowing for longer stints.</p>`;
+            } else if (currentPace > 100) {
+                notes += `<p><strong>Pace Note:</strong> Your aggressive pace (${currentPace}%) increases tire degradation, requiring shorter stints.</p>`;
+            }
+            
+            // Add specific track tips
+            if (track.abrasiveness === 'high') {
+                notes += `<p><strong>Track Tip:</strong> High abrasiveness track - consider harder compounds or more pit stops.</p>`;
+            } else if (track.abrasiveness === 'low') {
+                notes += `<p><strong>Track Tip:</strong> Low abrasiveness track - softer compounds may work well here.</p>`;
+            }
+            
+            notesContainer.innerHTML = notes;
+        }
+
+        // Create performance chart with tire color coding
+        function createPerformanceChart(strategy, baseLapTime, weather, abrasiveness, paceMod, totalLaps) {
+            const ctx = document.getElementById('performanceChart').getContext('2d');
+            
+            // Destroy existing chart
+            if (performanceChart) {
+                performanceChart.destroy();
+            }
+            
+            // Generate lap times for the strategy
+            const lapTimes = [];
+            const stintColors = [];
+            let lap = 0;
+            
+            for (let stint = 0; stint < strategy.stintLengths.length; stint++) {
+                const stintLaps = strategy.stintLengths[stint];
+                const compound = strategy.compounds[stint];
+                
+                // Get tire data for this compound
+                const tireInfo = tireData[weather][compound];
+                
+                // Calculate degradation for this stint
+                const abrasivenessMod = abrasivenessModifiers[abrasiveness];
+                const degPerLap = tireInfo.baseDeg * abrasivenessMod * paceMod * tireInfo.degradationFactor;
+                
+                // Calculate base speed for this compound
+                const compoundSpeedModifier = tireInfo.baseSpeed;
+                const compoundAdjustedTime = baseLapTime * (1 / compoundSpeedModifier);
+                
+                // Generate lap times for this stint
+                let stintDegradation = 0;
+                for (let i = 0; i < stintLaps; i++) {
+                    stintDegradation += degPerLap;
+                    lapTimes.push(compoundAdjustedTime + stintDegradation);
+                    stintColors.push(getTireColor(compound));
+                    lap++;
+                }
+            }
+            
+            // Prepare data
+            const labels = lapTimes.map((_, i) => i + 1);
+            
+            performanceChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Lap Time (seconds)',
+                            data: lapTimes,
+                            borderColor: stintColors,
+                            backgroundColor: 'rgba(0, 161, 155, 0.1)',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.1,
+                            pointRadius: 0,
+                            segment: {
+                                borderColor: ctx => stintColors[ctx.p1DataIndex]
+                            }
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `Lap ${context.label}: ${context.raw.toFixed(3)}s`;
+                                },
+                                afterLabel: function(context) {
+                                    // Find which stint this lap is in
+                                    let lapIndex = context.dataIndex;
+                                    let stintStart = 0;
+                                    for (let i = 0; i < strategy.stintLengths.length; i++) {
+                                        if (lapIndex < stintStart + strategy.stintLengths[i]) {
+                                            return `Compound: ${strategy.compounds[i].toUpperCase()}`;
+                                        }
+                                        stintStart += strategy.stintLengths[i];
+                                    }
+                                    return '';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Lap Number',
+                                color: '#A6C1D8'
+                            },
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.05)'
+                            },
+                            ticks: {
+                                color: '#A6C1D8'
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Lap Time (seconds)',
+                                color: '#A6C1D8'
+                            },
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.05)'
+                            },
+                            ticks: {
+                                color: '#A6C1D8',
+                                callback: function(value) {
+                                    return value.toFixed(1) + 's';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Utility functions
+        function convertTimeToSeconds(timeStr) {
+            const parts = timeStr.split(':');
+            const minutes = parseInt(parts[0]);
+            const seconds = parseFloat(parts[1]);
+            return minutes * 60 + seconds;
+        }
+
+        function convertSecondsToTime(totalSeconds) {
+            const minutes = Math.floor(totalSeconds / 60);
+            const seconds = totalSeconds % 60;
+            return `${minutes}:${seconds.toFixed(3).padStart(6, '0')}`;
+        }
+
+        function getTireColor(compound) {
+            switch(compound) {
+                case 'soft': return 'var(--soft-color)';
+                case 'medium': return 'var(--medium-color)';
+                case 'hard': return 'var(--hard-color)';
+                case 'intermediate': return 'var(--inter-color)';
+                case 'wet': return 'var(--wet-color)';
+                default: return 'var(--primary)';
+            }
+        }
+
+        function getTrackColor(trackName) {
+            // Simple hash function for consistent colors
+            let hash = 0;
+            for (let i = 0; i < trackName.length; i++) {
+                hash = trackName.charCodeAt(i) + ((hash << 5) - hash);
+            }
+            
+            const colors = [
+                '#00A19B', '#E10600', '#FFD100', '#FFFFFF', '#00A651',
+                '#0090D0', '#9D65C9', '#FF8E53', '#00D2BE', '#1E41FF',
+                '#DC0000', '#37BEDD', '#6699FF', '#006F62', '#00963F'
+            ];
+            
+            return colors[Math.abs(hash) % colors.length];
+        }
+    </script>
+</body>
+</html>
